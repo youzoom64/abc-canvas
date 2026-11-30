@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ABC Canvas Settings</title>
+    <link rel="icon" href="data:," />
+    <script>
+      (() => {
+        try {
+          const settings = JSON.parse(localStorage.getItem("abc-canvas-settings") || "{}");
+          document.documentElement.classList.toggle("theme-dark", Boolean(settings.darkMode));
+        } catch {}
+      })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css?v=dark-mode-1" />
+  </head>
+  <body class="settings-page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>ABC Canvas Settings</span>
+      </div>
+      <div class="filebar">
+        <button id="settingsBackButton" type="button">Back</button>
+        <button id="settingsProjectButton" type="button">Projects</button>
+      </div>
+    </header>
+
+    <main class="settings-shell">
+      <section class="settings-board" aria-label="ABC Canvas settings">
+        <div class="settings-title">
+          <h1>設定</h1>
+          <p>キャンバスの表示と操作を調整します。</p>
+        </div>
+
+        <section class="settings-section">
+          <div class="settings-section-head">
+            <h2>表示</h2>
+            <span class="settings-muted">画面の色を反転する</span>
+          </div>
+          <div class="settings-check-row">
+            <label><input id="darkModeInput" type="checkbox" /> ダークモード</label>
+          </div>
+          <div class="settings-action-row">
+            <button id="saveDarkModeButton" type="button" hidden>Save Dark Mode</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section-head">
+            <h2>サウンドフォルダ</h2>
+            <span id="defaultSoundFolder" class="settings-muted"></span>
+          </div>
+          <div class="settings-folder-row">
+            <input id="soundFolderInput" type="text" autocomplete="off" spellcheck="false" />
+            <button id="browseSoundFolderButton" type="button">Browse...</button>
+            <button id="saveSoundFolderButton" type="button" hidden>Save Folder</button>
+            <button id="refreshSoundButton" type="button">Refresh</button>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>会話サウンド</h2>
+            <span class="settings-muted">AIの返事が流れている間に鳴る音</span>
+          </div>
+          <div class="settings-sound-row">
+            <select id="settingsSoundSelect">
+              <option value="">なし</option>
+            </select>
+            <button id="saveConversationSoundButton" type="button" hidden>Save Sound</button>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>音量</h2>
+            <span id="soundVolumeValue" class="settings-muted">55%</span>
+          </div>
+          <div class="settings-volume-row">
+            <input id="soundVolumeInput" type="range" min="0" max="1" step="0.01" />
+            <button id="saveSoundVolumeButton" type="button" hidden>Save Volume</button>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>入力中サウンド</h2>
+            <span class="settings-muted">AIの返事を待っている間に鳴る音</span>
+          </div>
+          <div class="settings-sound-row">
+            <select id="settingsInputSoundSelect">
+              <option value="">なし</option>
+            </select>
+            <button id="saveInputSoundButton" type="button" hidden>Save Sound</button>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>入力中音量</h2>
+            <span id="inputSoundVolumeValue" class="settings-muted">55%</span>
+          </div>
+          <div class="settings-volume-row">
+            <input id="inputSoundVolumeInput" type="range" min="0" max="1" step="0.01" />
+            <button id="saveInputSoundVolumeButton" type="button" hidden>Save Volume</button>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>Codex権限</h2>
+            <span class="settings-muted">ポワンと話す時のCodex実行権限</span>
+          </div>
+          <div class="settings-sound-row">
+            <select id="codexSandboxSelect">
+              <option value="danger-full-access">フルアクセス</option>
+              <option value="workspace-write">ワークスペース書き込み</option>
+              <option value="read-only">読み取り専用</option>
+            </select>
+            <button id="saveCodexSandboxButton" type="button" hidden>Save Access</button>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>Codexモデル</h2>
+            <span class="settings-muted">ポワンと話す時のCodexモデル</span>
+          </div>
+          <div class="settings-folder-row">
+            <select id="codexModelInput">
+              <option value="">利用可能モデルを取得中</option>
+            </select>
+            <button id="saveCodexModelButton" type="button" hidden>Save Model</button>
+          </div>
+          <div class="settings-sound-row">
+            <select id="codexReasoningEffortSelect">
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+              <option value="xhigh">非常に高い</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="settings-section agent-feature" hidden>
+          <div class="settings-section-head">
+            <h2>Discord</h2>
+            <span id="discordStatusText" class="settings-muted">disabled</span>
+          </div>
+          <p class="settings-help">Discordの投稿をABC Canvas内の指定ポワンへ送ります。Botトークンは `.env` の `DISCORD_BOT_TOKEN` を使います。</p>
+          <div class="settings-check-row">
+            <label><input id="discordEnabledInput" type="checkbox" /> このチャンネルを入口にする</label>
+          </div>
+          <div class="settings-field-grid">
+            <label>
+              DiscordチャンネルURL/ID
+              <input id="discordChannelInput" type="text" autocomplete="off" spellcheck="false" placeholder="https://discord.com/channels/.../..." />
+            </label>
+          </div>
+          <p class="settings-help">送信先ポワン</p>
+          <div class="settings-field-grid three">
+            <label>
+              送信先プロジェクト
+              <input id="discordProjectInput" type="text" autocomplete="off" spellcheck="false" placeholder="例: Xから人格抽出" />
+            </label>
+            <label>
+              送信先ファイル
+              <input id="discordFileInput" type="text" autocomplete="off" spellcheck="false" placeholder="project.powan" />
+            </label>
+            <label>
+              送信先ポワンID
+              <input id="discordTargetNodeInput" type="text" autocomplete="off" spellcheck="false" placeholder="空なら最上位" />
+            </label>
+          </div>
+          <div class="settings-action-row">
+            <button id="saveDiscordButton" type="button">Save Discord</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section-head">
+            <h2>整列</h2>
+            <span class="settings-muted">整列ボタンと右クリック整列で使う並べ方</span>
+          </div>
+          <p class="settings-help">整列は、世界または親ポワンの中心を基準に、配下のポワンを放射状に並べ直します。</p>
+          <div class="settings-check-row">
+            <label><input id="arrangeResizeParentsInput" type="checkbox" /> 親ポワンの大きさを広げる <span class="settings-inline-help">子が入りきらない時に親ポワンも大きくする</span></label>
+            <label><input id="arrangeRecursiveInput" type="checkbox" /> 配下も全て整列 <span class="settings-inline-help">見えている階層の下にある子ポワンも並べ直す</span></label>
+          </div>
+          <div class="settings-action-row">
+            <button id="saveArrangeButton" type="button" hidden>Save Arrange Checks</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section-head">
+            <h2>再起動</h2>
+            <span class="settings-muted">Restartボタンで起動し直す時の表示</span>
+          </div>
+          <div class="settings-check-row">
+            <label><input id="restartVisibleConsoleInput" type="checkbox" /> cmd可視 <span class="settings-inline-help">再起動後にcmdを表示して起動する</span></label>
+          </div>
+          <div class="settings-action-row">
+            <button id="saveRestartVisibleConsoleButton" type="button" hidden>Save Restart</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section-head">
+            <h2>CMDログ</h2>
+            <span class="settings-muted">起動CMDへ表示するログレベル</span>
+          </div>
+          <div class="settings-check-row" id="consoleLogLevelInputs">
+            <label><input type="checkbox" value="trace" /> trace</label>
+            <label><input type="checkbox" value="debug" /> debug</label>
+            <label><input type="checkbox" value="info" /> info</label>
+            <label><input type="checkbox" value="warn" /> warn</label>
+            <label><input type="checkbox" value="error" /> error</label>
+            <label><input type="checkbox" value="fatal" /> fatal</label>
+          </div>
+          <div class="settings-action-row">
+            <button id="saveConsoleLogLevelsButton" type="button" hidden>Save CMD Logs</button>
+          </div>
+        </section>
+
+        <div id="settingsStatus" class="settings-status">ready</div>
+      </section>
+    </main>
+
+    <script src="/static/model-picker.js"></script>
+    <script src="/static/settings.js?v=public-models-1"></script>
+  </body>
+</html>

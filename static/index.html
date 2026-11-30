@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ABC Canvas</title>
+    <link rel="icon" href="data:," />
+    <script>
+      (() => {
+        try {
+          const settings = JSON.parse(localStorage.getItem("abc-canvas-settings") || "{}");
+          document.documentElement.classList.toggle("theme-dark", Boolean(settings.darkMode));
+        } catch {}
+      })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css?v=conversation-scroll-2" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>ABC Canvas</span>
+      </div>
+      <div class="filebar">
+        <span id="projectBadge" class="project-badge"></span>
+        <button id="agentsMdLockButton" class="agents-md-lock-button" type="button" hidden>Lock AGENTS</button>
+        <select id="fileSelect" aria-label="Powan file"></select>
+        <input id="fileInput" class="file-input" type="file" accept=".powan,application/json" />
+        <input id="subtreeImportInput" class="file-input" type="file" accept=".powan,application/json" />
+        <button id="loadButton" type="button">Reload</button>
+        <button id="undoButton" type="button" disabled>Undo</button>
+        <button id="redoButton" type="button" disabled>Redo</button>
+        <button id="newFileButton" type="button">New</button>
+        <button id="saveButton" type="button">Save</button>
+        <button id="saveAsButton" type="button">Save As</button>
+        <button id="taskLedgerButton" class="task-ledger-button" type="button">
+          指示台帳 <span id="taskLedgerUnreadBadge" class="task-ledger-unread-badge" hidden>0</span>
+        </button>
+        <button id="archiveButton" class="archive-button" type="button">アーカイブ</button>
+        <button id="settingsButton" type="button">Settings</button>
+        <button id="codexKillAllButton" class="codex-kill-button" type="button">Stop Codex</button>
+        <button id="restartButton" class="restart-button" type="button">Restart</button>
+        <button id="shutdownButton" class="shutdown-button" type="button">Exit</button>
+        <span id="saveState" class="save-state">ready</span>
+      </div>
+    </header>
+
+    <main class="shell">
+      <aside class="tree-panel" aria-label="Meaning tree">
+        <button id="treePanelToggleButton" class="side-collapse-button tree-collapse-button" type="button" title="左ツリーをしまう" aria-label="左ツリーをしまう">‹</button>
+        <div class="tree-panel-head">意味ツリー</div>
+        <div class="tree-actions" aria-label="選択操作">
+          <button id="treeCopyButton" type="button" disabled>メタ込Copy</button>
+          <button id="treeDeleteButton" type="button" disabled>Delete</button>
+        </div>
+        <button id="rootWorldButton" class="root-world-button" type="button">最上位の世界</button>
+        <div id="treeList" class="tree-list"></div>
+        <div id="treeResizeHandle" class="tree-resize-handle" aria-hidden="true"></div>
+      </aside>
+
+      <section id="canvas" class="canvas" aria-label="Meaning canvas">
+        <div id="coordinateBadge" class="coordinate-badge" hidden></div>
+        <div id="archiveBanner" class="archive-banner" hidden>
+          <span id="archiveBannerText"></span>
+          <button id="archiveBannerRestoreButton" type="button">復元</button>
+          <button id="archiveBannerCloseButton" type="button">一時表示を閉じる</button>
+        </div>
+      </section>
+
+      <section id="conversationPanel" class="conversation-panel" hidden>
+        <div id="conversationResizeHandle" class="conversation-resize-handle" aria-hidden="true"></div>
+        <div id="conversationTabBar" class="conversation-tab-bar" role="tablist" aria-label="会話タブ"></div>
+        <div class="conversation-head">
+          <div>
+            <div class="conversation-label">Talk</div>
+            <div id="conversationNodeName" class="conversation-node">名前のないポワン</div>
+          </div>
+          <div class="conversation-actions">
+            <label>モデル <select id="conversationModelSelect" aria-label="会話モデル"><option value="">取得中</option></select></label>
+            <label>推論 <select id="conversationReasoningSelect" aria-label="推論の強さ"><option value="">取得中</option></select></label>
+            <button id="conversationModelRefresh" type="button">モデル再取得</button>
+            <span id="conversationModelStatus" role="status"></span>
+            <select id="conversationSessionSelect" class="conversation-session-select" aria-label="会話履歴"></select>
+            <label class="conversation-auto-summary">
+              <input id="conversationAutoSummaryInput" type="checkbox" />
+              自動要約
+            </label>
+            <label class="conversation-tree-context">
+              <input id="conversationTreeContextInput" type="checkbox" />
+              全体像を見せる
+            </label>
+            <label class="conversation-direct-code-context">
+              <input id="conversationDirectChildCodeInput" type="checkbox" />
+              直下コードを入れる
+            </label>
+            <input
+              id="conversationAutoSummaryTurnsInput"
+              class="conversation-auto-summary-turns"
+              type="number"
+              min="2"
+              max="500"
+              step="1"
+              value="50"
+              aria-label="自動要約ターン数"
+            />
+            <div class="conversation-font-controls" aria-label="会話文字サイズ">
+              <button id="conversationFontDecreaseButton" class="conversation-font-button" type="button" title="会話文字を小さく">-</button>
+              <span id="conversationFontSizeValue" class="conversation-font-size-value">13</span>
+              <button id="conversationFontIncreaseButton" class="conversation-font-button" type="button" title="会話文字を大きく">+</button>
+            </div>
+            <button id="newConversationButton" class="conversation-head-button" type="button">新規</button>
+            <button id="summarizeConversationButton" class="conversation-head-button" type="button">要約</button>
+            <button id="copyAllConversationButton" class="conversation-head-button" type="button">全会話Copy</button>
+            <button id="closeConversationButton" class="conversation-head-button" type="button">Close</button>
+          </div>
+        </div>
+        <div class="conversation-log-shell">
+          <div id="conversationLog" class="conversation-log" aria-live="polite"></div>
+          <button id="conversationNewMessageButton" class="conversation-new-message-button" type="button" hidden>
+            新しいメッセージ ↓
+          </button>
+        </div>
+        <form id="conversationForm" class="conversation-form">
+          <div id="conversationInputResizeHandle" class="conversation-input-resize-handle" aria-hidden="true"></div>
+          <div class="conversation-composer-main">
+            <div id="conversationAttachmentTray" class="conversation-attachment-tray" hidden></div>
+            <textarea id="conversationInput" rows="2" autocomplete="off" placeholder="ポワンに話しかける"></textarea>
+          </div>
+          <button id="cancelConversationButton" class="conversation-cancel-button" type="button" hidden>キャンセル</button>
+          <button id="sendCodeConversationButton" class="conversation-code-send-button" type="button" title="自分のコードを書く">コード作成</button>
+          <button id="sendConversationButton" type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside id="panel" class="panel">
+        <button id="panelToggleButton" class="side-collapse-button panel-collapse-button" type="button" title="右メニューをしまう" aria-label="右メニューをしまう">›</button>
+        <div id="panelResizeHandle" class="panel-resize-handle" aria-hidden="true"></div>
+        <div id="panelTabs" class="panel-tabs" role="tablist" aria-label="右メニュー">
+          <button id="panelWorldTab" class="panel-tab active" type="button" role="tab" aria-selected="true" aria-controls="panelWorldPane">今いる世界</button>
+          <button id="panelSettingsTab" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panelSettingsPane">設定</button>
+          <button id="panelHistoryTab" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panelHistoryPane">会話履歴</button>
+          <button id="panelGitHistoryTab" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panelGitHistoryPane">Git履歴</button>
+        </div>
+        <label class="panel-dark-mode-toggle"><input id="darkModeInput" type="checkbox" /> ダークモード</label>
+        <div id="normalPanel" class="normal-panel">
+          <div id="panelWorldPane" class="panel-tab-pane" role="tabpanel" aria-labelledby="panelWorldTab">
+            <div class="panel-section world-status">
+            <div class="world-label">今いる世界</div>
+            <div id="worldName" class="world-name">外側の世界</div>
+            <div id="worldPath" class="world-path">外側</div>
+            </div>
+
+            <div class="panel-section">
+              <label>
+                Title
+                <input id="titleInput" type="text" />
+              </label>
+              <label>
+                Body
+                <textarea id="bodyInput" rows="6"></textarea>
+              </label>
+              <label>
+                種類
+                <select id="powanKindInput">
+                  <option value="nerve">神経</option>
+                  <option value="organ">臓器</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="agentPermissionsSection" class="panel-section" hidden>
+              <div class="world-label">このポワンの権限</div>
+              <label class="setting-toggle">
+                <input id="canCreateAgentsInput" type="checkbox" />
+                子ポワンを作成できる
+              </label>
+            </div>
+
+            <div class="panel-section controls">
+              <button id="backButton" type="button" disabled>上の階層へ</button>
+              <button id="addNodeButton" type="button">Add Child</button>
+              <button id="forkAddNodeButton" type="button" disabled>ForkしてAdd Child</button>
+              <button id="addRootButton" type="button">Add Free Node</button>
+              <button id="panelArrangeWorldButton" type="button">この世界を整列</button>
+              <button id="archiveWorldButton" type="button">最上位世界をアーカイブ</button>
+              <button id="deleteButton" type="button">Delete</button>
+            </div>
+          </div>
+
+          <div id="panelSettingsPane" class="panel-tab-pane" role="tabpanel" aria-labelledby="panelSettingsTab" hidden>
+            <div class="panel-section app-settings">
+            <div class="world-label">設定</div>
+            <div class="panel-setting-group event-settings">
+              <div class="world-label">イベント設定</div>
+              <div class="event-skin-control">
+                <div class="event-skin-current">
+                  <span>スキン</span>
+                  <strong id="eventSkinSelectedLabel">未選択</strong>
+                </div>
+                <button id="eventSkinChooseButton" type="button">スキンを選ぶ</button>
+              </div>
+              <div id="eventSkinSelectedDescription" class="event-skin-selected-description">イベント用スキンはまだ選択されていません。</div>
+            </div>
+            <div class="panel-setting-group">
+              <div class="world-label">整列</div>
+              <label class="setting-volume">
+                <span>今見えている子ポワン同士の距離 <span id="panelArrangeChildSpacingValue">1.00</span></span>
+                <input id="panelArrangeChildSpacingInput" type="range" min="0.3" max="3.0" step="0.01" />
+              </label>
+              <label class="setting-volume">
+                <span>今見えている子ポワンの大きさ <span id="panelArrangeChildSizeValue">1.00</span></span>
+                <input id="panelArrangeChildSizeInput" type="range" min="0.3" max="2.5" step="0.01" />
+              </label>
+              <label class="setting-volume">
+                <span>親から見える子の大きさ <span id="panelArrangeNestedChildSizeValue">1.00</span></span>
+                <input id="panelArrangeNestedChildSizeInput" type="range" min="0.3" max="2.5" step="0.01" />
+              </label>
+              <label class="setting-volume">
+                <span>親ポワン内の表示倍率 <span id="panelNestedLayerScaleValue">0.50</span></span>
+                <input id="panelNestedLayerScaleInput" type="range" min="0.3" max="1.0" step="0.01" />
+              </label>
+            </div>
+            <label>
+              Shape
+              <select id="shapeInput">
+                <option value="cloud">Cloud</option>
+                <option value="bubble">Bubble</option>
+                <option value="burst">Burst</option>
+                <option value="round">Round</option>
+                <option value="card">Card</option>
+              </select>
+            </label>
+            <label>
+              Color
+              <input id="colorInput" type="color" />
+            </label>
+            <label>
+              Accent
+              <input id="accentInput" type="color" />
+            </label>
+            <div class="toggles">
+              <label><input id="glowInput" type="checkbox" /> Glow</label>
+              <label><input id="blurInput" type="checkbox" /> Soft edge</label>
+              <label><input id="motionInput" type="checkbox" /> Tiny motion</label>
+            </div>
+            <label class="setting-toggle"><input id="randomColorInput" type="checkbox" /> 新規ポワンをランダム色</label>
+            <div class="panel-setting-group">
+              <div class="world-label">タイトル文字</div>
+              <label>
+                フォント
+                <select id="titleFontFamilySelect">
+                  <option value="">標準</option>
+                  <option value="Dela Gothic One">Dela Gothic One</option>
+                  <option value="Hachi Maru Pop">Hachi Maru Pop</option>
+                  <option value="Klee One">Klee One</option>
+                  <option value="RocknRoll One">RocknRoll One</option>
+                  <option value="New Tegomin">New Tegomin</option>
+                  <option value="Train One">Train One</option>
+                  <option value="DotGothic16">DotGothic16</option>
+                  <option value="Reggae One">Reggae One</option>
+                  <option value="Yuji Syuku">Yuji Syuku</option>
+                  <option value="Yuji Boku">Yuji Boku</option>
+                  <option value="Mochiy Pop One">Mochiy Pop One</option>
+                  <option value="Kaisei HarunoUmi">Kaisei HarunoUmi</option>
+                  <option value="Shippori Antique">Shippori Antique</option>
+                  <option value="Stick">Stick</option>
+                  <option value="Rampart One">Rampart One</option>
+                  <option value="Zen Antique">Zen Antique</option>
+                  <option value="Mochiy Pop P One">Mochiy Pop P One</option>
+                  <option value="Zen Kurenaido">Zen Kurenaido</option>
+                  <option value="Yusei Magic">Yusei Magic</option>
+                </select>
+              </label>
+              <label class="setting-volume">
+                <span>フォントサイズ <span id="titleFontScaleValue">1.00</span></span>
+                <input id="titleFontScaleInput" type="range" min="0.5" max="2.0" step="0.01" />
+              </label>
+              <label class="setting-toggle"><input id="titleOutlineInput" type="checkbox" /> 縁取り</label>
+              <label>
+                縁取り色
+                <input id="titleOutlineColorInput" type="color" />
+              </label>
+              <label class="setting-volume">
+                <span>縁取りの太さ <span id="titleOutlineWidthValue">1.50</span></span>
+                <input id="titleOutlineWidthInput" type="range" min="0" max="6" step="0.1" />
+              </label>
+              <label class="setting-toggle"><input id="titleShadowInput" type="checkbox" /> 影</label>
+              <label>
+                影の色
+                <input id="titleShadowColorInput" type="color" />
+              </label>
+              <label class="setting-volume">
+                <span>影のぼかし <span id="titleShadowBlurValue">4.00</span></span>
+                <input id="titleShadowBlurInput" type="range" min="0" max="18" step="0.1" />
+              </label>
+              <label class="setting-volume">
+                <span>影の横位置 <span id="titleShadowXValue">0.00</span></span>
+                <input id="titleShadowXInput" type="range" min="-12" max="12" step="0.1" />
+              </label>
+              <label class="setting-volume">
+                <span>影の縦位置 <span id="titleShadowYValue">1.00</span></span>
+                <input id="titleShadowYInput" type="range" min="-12" max="12" step="0.1" />
+              </label>
+            </div>
+            <label class="agent-feature" hidden>
+              会話サウンド
+              <select id="conversationSoundSelect">
+                <option value="">なし</option>
+              </select>
+            </label>
+            <label class="setting-volume agent-feature" hidden>
+              <span>会話音量 <span id="conversationVolumeValue">55%</span></span>
+              <input id="conversationVolumeInput" type="range" min="0" max="1" step="0.01" />
+            </label>
+            <label>
+              入力中サウンド
+              <select id="inputSoundSelect">
+                <option value="">なし</option>
+              </select>
+            </label>
+            <label class="setting-volume">
+              <span>入力中音量 <span id="inputVolumeValue">55%</span></span>
+              <input id="inputVolumeInput" type="range" min="0" max="1" step="0.01" />
+            </label>
+            </div>
+          </div>
+
+          <div id="panelHistoryPane" class="panel-tab-pane" role="tabpanel" aria-labelledby="panelHistoryTab" hidden>
+            <div class="panel-section conversation-history-panel">
+              <div class="conversation-history-head">
+                <div class="world-label">会話履歴</div>
+                <button id="conversationHistoryRefreshButton" type="button">更新</button>
+              </div>
+              <label>
+                並び順
+                <select id="conversationHistorySortSelect">
+                  <option value="newest">新しい会話順</option>
+                  <option value="tree">ポワンの階層順</option>
+                </select>
+              </label>
+              <div id="conversationHistoryList" class="conversation-history-list"></div>
+            </div>
+          </div>
+
+          <div id="panelGitHistoryPane" class="panel-tab-pane" role="tabpanel" aria-labelledby="panelGitHistoryTab" hidden>
+            <div class="panel-section git-history-panel">
+              <div class="conversation-history-head">
+                <div>
+                  <div class="world-label">Git履歴</div>
+                  <div id="gitHistoryMeta" class="git-history-meta">semantic history</div>
+                </div>
+                <button id="gitHistoryRefreshButton" type="button">更新</button>
+              </div>
+              <div id="gitHistoryList" class="git-history-list"></div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <nav id="nodeContextMenu" class="node-context-menu" hidden>
+      <button id="editMeaningMenuButton" type="button">意味を入力</button>
+      <button id="talkToPowanButton" type="button">ポワンに話しかける</button>
+      <button id="bulkCommandMenuButton" type="button">一括指示ウインドウで話しかける</button>
+      <button id="arrangePowanMenuButton" type="button">整列</button>
+      <button id="selectChildPowansMenuButton" type="button">中の子ポワン全選択</button>
+      <button id="copyTitleMenuButton" type="button">タイトルだけコピー</button>
+      <button id="copyPathMenuButton" type="button">パスをコピー</button>
+      <button id="copySelectionMenuButton" type="button">選択をメタ情報込みでコピー</button>
+      <button id="deleteSelectionMenuButton" type="button">選択を削除</button>
+      <button id="exportPowanMenuButton" type="button">powanをエクスポート</button>
+      <button id="importPowanMenuButton" type="button">powanファイルをこのポワンの下に呼ぶ</button>
+    </nav>
+
+    <nav id="worldContextMenu" class="node-context-menu" hidden>
+      <button id="arrangeWorldMenuButton" type="button">この世界を整列</button>
+      <button id="selectWorldParentsMenuButton" type="button">親ポワン全選択</button>
+      <button id="pasteWorldMenuButton" type="button">ここに貼り付け</button>
+    </nav>
+
+    <div id="eventSkinModal" class="event-skin-modal" hidden>
+      <div class="event-skin-dialog" role="dialog" aria-modal="true" aria-labelledby="eventSkinModalTitle">
+        <div class="event-skin-dialog-head">
+          <div>
+            <div id="eventSkinModalTitle" class="event-skin-title">イベントスキン選択</div>
+            <div class="event-skin-subtitle">スキン一覧</div>
+          </div>
+          <button id="eventSkinCloseButton" class="event-skin-close-button" type="button" aria-label="閉じる">閉じる</button>
+        </div>
+        <div id="eventSkinStatus" class="event-skin-status">読み込み中...</div>
+        <div id="eventSkinPreview" class="event-skin-preview" hidden>
+          <img id="eventSkinPreviewImage" alt="" />
+          <div>
+            <div id="eventSkinPreviewTitle" class="event-skin-preview-title"></div>
+            <div id="eventSkinPreviewDescription" class="event-skin-preview-description"></div>
+          </div>
+        </div>
+        <div id="eventSkinList" class="event-skin-list"></div>
+      </div>
+    </div>
+
+    <div id="archiveModal" class="archive-modal" hidden>
+      <section class="archive-dialog" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+        <header class="archive-head">
+          <div>
+            <div id="archiveTitle" class="archive-title">達成済み世界のアーカイブ</div>
+            <div id="archiveCounts" class="archive-counts">読み込み中...</div>
+          </div>
+          <div class="archive-head-actions">
+            <button id="archiveRefreshButton" type="button">更新</button>
+            <button id="archiveCloseButton" type="button">閉じる</button>
+          </div>
+        </header>
+        <label class="archive-search-label">
+          検索
+          <input id="archiveSearchInput" type="search" placeholder="世界名・担当・最終報告" />
+        </label>
+        <div id="archiveStatus" class="archive-status" aria-live="polite"></div>
+        <div id="archiveList" class="archive-list"></div>
+      </section>
+    </div>
+
+    <div id="taskLedgerModal" class="task-ledger-modal" hidden>
+      <section class="task-ledger-dialog" role="dialog" aria-modal="true" aria-labelledby="taskLedgerTitle">
+        <header class="task-ledger-head">
+          <div>
+            <div id="taskLedgerTitle" class="task-ledger-title">指示台帳</div>
+            <div id="taskLedgerCounts" class="task-ledger-counts">読み込み中...</div>
+          </div>
+          <div class="task-ledger-head-actions">
+            <label class="task-ledger-archive-delay-label">
+              自動整理
+              <select id="taskLedgerArchiveDelay">
+                <option value="3600">1時間後</option>
+                <option value="21600">6時間後</option>
+                <option value="86400">24時間後</option>
+                <option value="259200">3日後</option>
+                <option value="-1">自動化なし</option>
+              </select>
+            </label>
+            <button id="taskLedgerArchiveToggleButton" type="button">アーカイブを表示（0）</button>
+            <button id="taskLedgerRefreshButton" type="button">更新</button>
+            <button id="taskLedgerCloseButton" type="button">閉じる</button>
+          </div>
+        </header>
+        <nav class="task-ledger-tabs" aria-label="台帳表示">
+          <button id="taskLedgerTasksTab" class="selected" type="button">作業一覧</button>
+          <button id="taskLedgerReportsTab" type="button">
+            報告受信箱 <span id="taskLedgerReportsTabBadge" class="task-ledger-unread-badge" hidden>0</span>
+          </button>
+        </nav>
+        <div id="taskLedgerTasksView" class="task-ledger-view">
+          <div class="task-ledger-filters">
+              <label>
+                状態
+                <select id="taskLedgerStatusFilter">
+                <option value="open">進行中・未達成</option>
+                <option value="active">待機中・実行中・停滞</option>
+                <option value="stalled">停滞のみ</option>
+                <option value="achievement_pending">成果判定待ち</option>
+                <option value="achieved">達成済み</option>
+                <option value="terminal_problem">失敗・中止・差し戻し</option>
+                  <option value="all">すべて</option>
+                </select>
+              </label>
+              <label>
+                最終結果
+                <select id="taskLedgerUserAchievementFilter">
+                  <option value="all">すべて</option>
+                  <option value="achieved">達成</option>
+                  <option value="unconfirmed">達成未判定</option>
+                </select>
+              </label>
+              <label>
+              検索
+              <input id="taskLedgerQueryFilter" type="search" placeholder="プロジェクト・担当・指示・返答・エラー" />
+            </label>
+            <label class="task-ledger-archive-filter">
+              プロジェクト
+              <input id="taskLedgerProjectFilter" type="search" placeholder="すべて" />
+            </label>
+            <label class="task-ledger-archive-filter">
+              担当ID
+              <input id="taskLedgerAgentFilter" type="search" placeholder="すべて" />
+            </label>
+            <label class="task-ledger-archive-filter">
+              期間（開始）
+              <input id="taskLedgerDateFromFilter" type="date" />
+            </label>
+            <label class="task-ledger-archive-filter">
+              期間（終了）
+              <input id="taskLedgerDateToFilter" type="date" />
+            </label>
+            <label class="task-ledger-current-project-filter">
+              <input id="taskLedgerCurrentProjectFilter" type="checkbox" /> 現在のプロジェクトだけ
+            </label>
+          </div>
+          <p class="task-ledger-axis-help">報告確認は「本文を読んだか」、最終結果は「作業が達成したか」です。別々に管理します。</p>
+          <div id="taskLedgerStatus" class="task-ledger-status" aria-live="polite"></div>
+          <div id="taskLedgerPagination" class="task-ledger-pagination" hidden>
+            <button id="taskLedgerPreviousPageButton" type="button">前へ</button>
+            <span id="taskLedgerPageText">1 / 1ページ</span>
+            <button id="taskLedgerNextPageButton" type="button">次へ</button>
+          </div>
+          <div class="task-ledger-body">
+            <div id="taskLedgerList" class="task-ledger-list"></div>
+            <article id="taskLedgerDetail" class="task-ledger-detail">
+              <div class="task-ledger-empty">左の指示を選んでください。</div>
+            </article>
+          </div>
+        </div>
+        <div id="taskLedgerReportsView" class="task-ledger-view" hidden>
+          <div class="task-ledger-filters task-report-filters">
+            <label>
+              ユーザーの報告確認
+              <select id="taskReportReadFilter">
+                <option value="unread">報告未読</option>
+                <option value="read">報告既読</option>
+                <option value="all">すべて</option>
+              </select>
+            </label>
+            <label>
+              発行者
+              <select id="taskReportIssuerFilter"><option value="">すべて</option></select>
+            </label>
+            <label>
+              プロジェクト
+              <select id="taskReportProjectFilter"><option value="">すべて</option></select>
+            </label>
+            <label>
+              状態
+              <select id="taskReportStatusFilter">
+                <option value="all">すべて</option>
+                <option value="completed_unreviewed">成果判定待ち</option>
+                <option value="failed">失敗</option>
+                <option value="accepted">収受済み</option>
+                <option value="returned">差し戻し</option>
+                <option value="cancelled">中止</option>
+              </select>
+            </label>
+            <label class="task-report-search-label">
+              検索
+              <input id="taskReportQueryFilter" type="search" placeholder="担当・指示・報告・エラー" />
+            </label>
+          </div>
+          <div class="task-report-toolbar">
+            <div>
+              <span id="taskReportCounts" class="task-ledger-counts">読み込み中...</span>
+              <span id="taskReportStatus" class="task-ledger-status" aria-live="polite"></span>
+            </div>
+            <div class="task-ledger-head-actions">
+              <button id="taskReportMarkSelectedButton" type="button">選択を報告既読</button>
+              <button id="taskReportMarkVisibleButton" type="button">表示中をすべて報告既読</button>
+            </div>
+          </div>
+          <div class="task-ledger-body">
+            <div id="taskReportList" class="task-ledger-list"></div>
+            <article id="taskReportDetail" class="task-ledger-detail">
+              <div class="task-ledger-empty">左の報告を選んでください。</div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="/static/app.js?v=task-archive-v3-20260713"></script>
+  </body>
+</html>

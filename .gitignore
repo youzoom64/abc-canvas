@@ -1,0 +1,26 @@
+# Per-user state, credentials and generated files
+.env
+.env.*
+!.env.example
+.venv/
+.tools/
+.cache/
+logs/
+data/
+powan_work/
+setting/
+.codex/
+.codex_powan_workspaces/
+.agent_codex_workspaces/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite*
+*.log
+*.bak
+*.jsonl
+!tests/fixtures/codex_resume_failure_sanitized.jsonl
+.runtime_tests/
+.playwright-mcp/
+tmp_*/
