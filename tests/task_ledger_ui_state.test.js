@@ -590,11 +590,11 @@ test("global unread badges explain that the count is global", () => {
   context.taskLedgerReportsTabBadge = document.createElement("span");
 
   context.taskReportSetUnreadCount(15, 7);
-  assert.equal(context.taskLedgerUnreadBadge.textContent, "ユーザー報告未読 15 / Codex報告未読 7");
-  assert.equal(context.taskLedgerReportsTabBadge.textContent, "ユーザー報告未読 15 / Codex報告未読 7");
+  assert.equal(context.taskLedgerUnreadBadge.textContent, "未確認の報告 15件");
+  assert.equal(context.taskLedgerReportsTabBadge.textContent, "未確認の報告 15件");
   assert.equal(context.taskLedgerUnreadBadge.hidden, false);
 
-  context.taskReportSetUnreadCount(0, 0);
+  context.taskReportSetUnreadCount(0, 7);
   assert.equal(context.taskLedgerUnreadBadge.hidden, true);
   assert.equal(context.taskLedgerReportsTabBadge.hidden, true);
 });

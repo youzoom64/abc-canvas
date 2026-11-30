@@ -443,14 +443,14 @@ function taskReportSetUnreadCount(userCount, codexCount = 0) {
   const codexValue = Math.max(0, Number(codexCount || 0));
   const userDisplay = userValue > 999 ? "999+" : String(userValue);
   const codexDisplay = codexValue > 999 ? "999+" : String(codexValue);
-  const label = `ユーザー報告未読 ${userDisplay} / Codex報告未読 ${codexDisplay}`;
+  const label = `未確認の報告 ${userDisplay}件`;
   if (taskLedgerUnreadBadge) {
     taskLedgerUnreadBadge.textContent = label;
-    taskLedgerUnreadBadge.hidden = userValue <= 0 && codexValue <= 0;
+    taskLedgerUnreadBadge.hidden = userValue <= 0;
   }
   if (taskLedgerReportsTabBadge) {
     taskLedgerReportsTabBadge.textContent = label;
-    taskLedgerReportsTabBadge.hidden = userValue <= 0 && codexValue <= 0;
+    taskLedgerReportsTabBadge.hidden = userValue <= 0;
   }
 }
 
@@ -1234,6 +1234,7 @@ async function runTaskLedgerAction(taskId, action, body) {
     const visibilityFilterChanged = taskLedgerKeepUserAchievementResultVisible(resultTask, action);
     taskLedgerSelectedTaskId = nextTaskId;
     await refreshTaskLedger({ keepSelection: true });
+    await refreshTaskReportBadge();
     taskLedgerSetStatus(
       action === "followups"
         ? "追加指示を送信しました。"

@@ -282,6 +282,15 @@ class TaskLedger:
                         reason="failed_reports_are_not_unread",
                     )
             self._migrate_report_receipts(connection)
+            for acknowledged in connection.execute(
+                "SELECT t.task_id, t.user_acknowledged_at, t.archived_by "
+                "FROM delegated_tasks t JOIN delegated_task_reports r ON r.task_id = t.task_id "
+                "WHERE t.user_acknowledged = 1 AND t.status IN ('failed', 'cancelled') "
+                "AND r.updated_at <= t.user_acknowledged_at"
+            ).fetchall():
+                self._acknowledge_report_receipt(connection, acknowledged["task_id"],
+                                                 acknowledged["archived_by"] or "Canvasユーザー",
+                                                 acknowledged["user_acknowledged_at"])
             connection.execute(
                 "INSERT OR IGNORE INTO task_ledger_meta(key, value) VALUES (?, ?)",
                 ("archive_delay_seconds", str(DEFAULT_ARCHIVE_DELAY_SECONDS)),
@@ -1388,6 +1397,13 @@ class TaskLedger:
             return False, f"{labels.get(status, status or '未確定')}のため達成にできません"
         return True, "ユーザーが最終達成を確定できます"
 
+    def _acknowledge_report_receipt(self, connection: sqlite3.Connection, task_id: str, actor_label: str, now: str) -> None:
+        report = connection.execute("SELECT report_revision FROM delegated_task_reports WHERE task_id = ?", (task_id,)).fetchone()
+        if report:
+            self._insert_report_receipt(connection, task_id=task_id, report_revision=report["report_revision"],
+                                        reader_kind="user", reader_id=LOCAL_USER_RECEIPT_ID,
+                                        reader_label=actor_label, read_at=now, source="terminal_task_acknowledged")
+
     def acknowledge_terminal_task(self, task_id: str, *, actor_label: str) -> tuple[dict[str, Any] | None, bool]:
         """Confirm a failed/cancelled item and move it out of the active list."""
         now = self.now()
@@ -1397,6 +1413,7 @@ class TaskLedger:
                 return None, False
             if str(current["status"]) not in {"failed", "cancelled"}:
                 raise ValueError("確認済みにできるのは失敗・中止した項目だけです")
+            self._acknowledge_report_receipt(connection, task_id, actor_label, now)
             if current["user_acknowledged"] and current["archived_at"]:
                 return self._task_payload(current), False
             connection.execute(
