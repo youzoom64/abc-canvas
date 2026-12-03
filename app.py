@@ -2521,6 +2521,37 @@ def open_project_root(request: ProjectCreateRequest) -> dict[str, str]:
     }
 
 
+@app.get("/api/local-path/image")
+def local_path_image(path: str) -> FileResponse:
+    raw = str(path).strip().strip("\"'")
+    image = Path(raw).expanduser()
+    if not image.is_absolute() or raw.startswith(("\\\\", "//")):
+        raise HTTPException(status_code=400, detail="An absolute local image path is required")
+    if not image.is_file():
+        raise HTTPException(status_code=404, detail="Image not found")
+    types = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+             ".gif": "image/gif", ".webp": "image/webp", ".bmp": "image/bmp", ".avif": "image/avif"}
+    mime = types.get(image.suffix.lower())
+    if not mime:
+        raise HTTPException(status_code=415, detail="Unsupported image type")
+    try:
+        with image.open("rb") as source:
+            header = source.read(32)
+    except OSError as exc:
+        raise HTTPException(status_code=403, detail="Cannot read image") from exc
+    valid = {
+        "image/png": header.startswith(b"\x89PNG\r\n\x1a\n"),
+        "image/jpeg": header.startswith(b"\xff\xd8\xff"),
+        "image/gif": header.startswith((b"GIF87a", b"GIF89a")),
+        "image/webp": header.startswith(b"RIFF") and header[8:12] == b"WEBP",
+        "image/bmp": header.startswith(b"BM"),
+        "image/avif": header[4:8] == b"ftyp" and (b"avif" in header[8:] or b"avis" in header[8:]),
+    }[mime]
+    if not valid:
+        raise HTTPException(status_code=415, detail="File is not a supported image")
+    return FileResponse(image, media_type=mime, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-cache"})
+
+
 @app.post("/api/local-path/open")
 def open_local_path(request: LocalPathOpenRequest) -> dict[str, str]:
     raw_path = str(request.path or "").strip().strip("\"'")

@@ -2041,6 +2041,43 @@ body.resizing-conversation-input {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
+.conversation-image-thumbnail {
+  display: inline-flex;
+  width: 88px;
+  height: 74px;
+  margin: 4px;
+  border: 1px solid #559aaa;
+  border-radius: 12px;
+  overflow: hidden;
+  vertical-align: middle;
+  background: #111;
+  cursor: zoom-in;
+}
+.conversation-image-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.conversation-image-context-menu {
+  position: fixed;
+  z-index: 100000;
+  padding: 5px;
+  border: 1px solid #559aaa;
+  border-radius: 8px;
+  background: #15252c;
+  box-shadow: 0 4px 16px #0007;
+}
+.conversation-image-context-menu button {
+  color: #eefaff;
+  background: transparent;
+  border: 0;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.conversation-image-context-menu button:hover,
+.conversation-image-context-menu button:focus-visible {
+  background: #365460;
+}
 .conversation-attachment-preview {
   width: 42px;
   height: 32px;

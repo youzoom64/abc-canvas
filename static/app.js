@@ -1,4 +1,4 @@
-const ABC_CANVAS_SCRIPT_VERSION = "task-archive-v3-20260713";
+const ABC_CANVAS_SCRIPT_VERSION = "chat-image-thumbnails-20261203";
 const ABC_CANVAS_SCRIPTS = [
   "/static/model-picker.js",
   "/static/js/workspace.js",
@@ -26,6 +26,7 @@ const ABC_CANVAS_SCRIPTS = [
   "/static/js/auto_reload.js",
   "/static/js/canvas_tab_registry.js",
   "/static/js/conversation_scroll.js",
+  "/static/js/conversation_images.js",
   "/static/js/interactions.js",
   "/static/js/task_ledger.js",
   "/static/js/shutdown.js",

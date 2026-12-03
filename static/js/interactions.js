@@ -299,6 +299,10 @@ function createConversationAttachmentChip(attachment, { removable = false, onRem
     preview.alt = payload.name || "添付画像";
     preview.src = attachment.previewUrl;
     chip.append(preview);
+    if (globalThis.powanConversationImages) {
+      powanConversationImages.wire(preview, payload.path, attachment.previewUrl, openConversationLocalPath);
+      preview.style.cursor = "zoom-in";
+    }
   } else {
     const kind = document.createElement("span");
     kind.className = "conversation-attachment-kind";
@@ -1407,6 +1411,17 @@ function createConversationTextLink(text, kind) {
 
 function renderConversationMessageText(body, text) {
   body.replaceChildren();
+  const parts = globalThis.powanConversationImages?.segments(text) || [{text}];
+  for (const part of parts) {
+    if (part.path) {
+      body.appendChild(powanConversationImages.thumbnail(part.path, openConversationLocalPath));
+    } else {
+      appendConversationLinkedText(body, part.text);
+    }
+  }
+}
+
+function appendConversationLinkedText(body, text) {
   CONVERSATION_LINK_PATTERN.lastIndex = 0;
   let lastIndex = 0;
   let match = null;
