@@ -22,6 +22,13 @@
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* Keep media colors when the surrounding UI uses the whole-page dark filter.
+   Apply only to the media element, so nested preview wrappers do not invert it twice. */
+:root.theme-dark img,
+:root.theme-dark video {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 * {
   box-sizing: border-box;
 }
